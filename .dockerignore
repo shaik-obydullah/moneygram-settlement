@@ -1,0 +1,8 @@
+/vendor
+/node_modules
+/storage
+/.git
+/.env
+docker-compose.yml
+moneygram-settlement-plan.md
+*.md
