@@ -18,6 +18,7 @@
                     <x-form.input label="Amount" name="amount" type="number" step="0.01" min="0.01" required />
                     <x-form.input label="Currency" name="currency" required value="USD" />
                     <x-form.input label="Exchange Rate" name="exchange_rate" type="number" step="0.0001" placeholder="Optional - auto from exchange rates" />
+                    <x-form.input label="Transaction Date" name="transaction_date" type="date" value="{{ now()->toDateString() }}" />
                     <x-form.input label="Type" name="type" :options="['receive' => 'Receive', 'send' => 'Send']" required />
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">

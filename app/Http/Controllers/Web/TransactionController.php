@@ -60,6 +60,35 @@ class TransactionController extends Controller
         return view('transactions.show', compact('transaction'));
     }
 
+    public function edit(Transaction $transaction): View
+    {
+        $transaction->load('agent', 'settlement', 'commissionRecord', 'dispute');
+
+        return view('transactions.edit', [
+            'transaction' => $transaction,
+            'agents' => Agent::query()->orderBy('name')->get(['id', 'name', 'code']),
+        ]);
+    }
+
+    public function update(StoreTransactionRequest $request, Transaction $transaction): RedirectResponse
+    {
+        $this->service->update($transaction, $request->validated());
+
+        return redirect()->route('transactions.show', $transaction)
+            ->with('success', 'Transaction updated successfully.');
+    }
+
+    public function destroy(Transaction $transaction): RedirectResponse
+    {
+        if ($transaction->settlement_id !== null) {
+            return back()->with('error', 'Cannot delete a transaction that is part of a settlement batch.');
+        }
+
+        $this->service->delete($transaction);
+
+        return redirect()->route('transactions.index')->with('success', 'Transaction deleted.');
+    }
+
     public function import(ImportTransactionsRequest $request): RedirectResponse
     {
         $handle = fopen($request->file('file')->getRealPath(), 'r');

@@ -44,13 +44,18 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $volumeByDay = Transaction::query()
-            ->selectRaw('transaction_date, sum(amount) as total')
-            ->where('transaction_date', '>=', now()->subDays(13))
-            ->groupBy('transaction_date')
-            ->orderBy('transaction_date')
-            ->get()
-            ->pluck('total', 'transaction_date');
+        $volumeRows = Transaction::query()
+            ->selectRaw("DATE_FORMAT(transaction_date, '%Y-%m-%d') as day, sum(amount) as total")
+            ->where('transaction_date', '>=', now()->subDays(13)->startOfDay())
+            ->groupBy('day')
+            ->get();
+
+        $volumeByDay = collect(range(13, 0))
+            ->mapWithKeys(fn ($i) => [now()->subDays($i)->toDateString() => 0]);
+
+        foreach ($volumeRows as $row) {
+            $volumeByDay[$row->day] = (float) $row->total;
+        }
 
         return view('dashboard.index', compact(
             'stats',

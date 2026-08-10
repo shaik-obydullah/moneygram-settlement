@@ -15,27 +15,55 @@ class TransactionService
         return DB::transaction(function () use ($data) {
             $data['reference'] ??= $this->generateReference();
             $data['status'] ??= 'received';
+            $data['transaction_date'] ??= now()->toDateString();
 
-            if (($data['currency'] ?? 'USD') !== 'BDT') {
-                $rate = ExchangeRate::rateFor(
-                    $data['currency'],
-                    $data['transaction_date'] ?? now()->toDateString(),
-                ) ?? ($data['exchange_rate'] ?? 1);
-
-                $data['exchange_rate'] = $rate;
-                $data['local_amount'] = round($data['amount'] * $rate, 2);
-            } else {
-                $data['exchange_rate'] = 1;
-                $data['local_amount'] = $data['amount'];
-            }
-
-            $transaction = Transaction::query()->create($data);
+            $transaction = new Transaction($data);
+            $this->applyAmounts($transaction);
+            $transaction->save();
 
             (new CommissionService)->calculateFor($transaction);
             $this->audit('created', $transaction, null, $transaction->toArray());
 
             return $transaction;
         });
+    }
+
+    public function update(Transaction $transaction, array $data): Transaction
+    {
+        return DB::transaction(function () use ($transaction, $data) {
+            $old = $transaction->toArray();
+            $transaction->fill($data);
+            $this->applyAmounts($transaction);
+            $transaction->save();
+
+            (new CommissionService)->calculateFor($transaction);
+            $this->audit('updated', $transaction, $old, $transaction->toArray());
+
+            return $transaction;
+        });
+    }
+
+    public function delete(Transaction $transaction): void
+    {
+        DB::transaction(function () use ($transaction) {
+            $old = $transaction->toArray();
+            $transaction->delete();
+            $this->audit('deleted', $transaction, $old, null);
+        });
+    }
+
+    private function applyAmounts(Transaction $transaction): void
+    {
+        if (($transaction->currency ?: 'USD') !== 'BDT') {
+            $rate = $transaction->exchange_rate
+                ?? ExchangeRate::rateFor($transaction->currency, $transaction->transaction_date ?? now()->toDateString())
+                ?? 1;
+            $transaction->exchange_rate = $rate;
+            $transaction->local_amount = round($transaction->amount * $rate, 2);
+        } else {
+            $transaction->exchange_rate = 1;
+            $transaction->local_amount = $transaction->amount;
+        }
     }
 
     public function import(array $rows): array

@@ -59,19 +59,33 @@
 
     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <x-card title="Volume - Last 14 Days" class="lg:col-span-2">
-            @if ($volumeByDay->isEmpty())
+            <x-slot:action><span class="text-xs font-medium text-slate-500">{{ number_format($volumeByDay->sum(), 2) }} total</span></x-slot:action>
+            @if ($volumeByDay->sum() == 0)
                 <p class="py-8 text-center text-sm text-slate-400">No transaction data available.</p>
             @else
                 @php $max = max($volumeByDay->max(), 1); @endphp
-                <div class="flex h-48 items-end gap-1">
+                <div class="flex h-52 items-end gap-1.5">
                     @foreach ($volumeByDay as $date => $total)
-                        <div class="group relative flex-1">
-                            <div class="rounded-t bg-emerald-500/80 transition hover:bg-emerald-600"
-                                 style="height: {{ max(($total / $max) * 100, 2) }}%"
-                                 title="{{ $date }}: {{ number_format($total, 2) }}"></div>
-                            <div class="mt-1 hidden text-center text-[10px] text-slate-500 sm:block">{{ \Carbon\Carbon::parse($date)->format('d') }}</div>
+                        @php
+                            $day = \Carbon\Carbon::parse($date);
+                        @endphp
+                        <div class="group flex h-full flex-1 flex-col justify-end">
+                            <div class="flex flex-1 items-end">
+                                <div class="relative w-full" style="height: {{ $total > 0 ? max(($total / $max) * 150, 3) : 0 }}px">
+                                    <div class="pointer-events-none absolute inset-x-0 top-0 hidden justify-center group-hover:flex" style="transform: translateY(-100%)">
+                                        <span class="whitespace-nowrap rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-white">{{ number_format($total, 2) }}</span>
+                                    </div>
+                                    <div class="h-full w-full rounded-t bg-emerald-500/80 transition hover:bg-emerald-600"
+                                         title="{{ $day->format('d M') }}: {{ number_format($total, 2) }}"></div>
+                                </div>
+                            </div>
+                            <div class="mt-1 hidden text-center text-[10px] text-slate-500 sm:block">{{ $day->format('D') }}<span class="text-slate-400"> {{ $day->format('d') }}</span></div>
                         </div>
                     @endforeach
+                </div>
+                <div class="mt-2 flex justify-between text-[10px] text-slate-400">
+                    <span>Avg {{ number_format($volumeByDay->sum() / 14, 2) }} per day</span>
+                    <span>{{ $volumeByDay->keys()->first() }} to {{ $volumeByDay->keys()->last() }}</span>
                 </div>
             @endif
         </x-card>

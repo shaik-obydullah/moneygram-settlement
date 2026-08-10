@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTransactionRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class StoreTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reference' => ['nullable', 'string', 'max:50', 'unique:transactions,reference'],
+            'reference' => ['nullable', 'string', 'max:50', Rule::unique('transactions', 'reference')->ignore($this->route('transaction')?->id)],
             'agent_id' => ['required', 'exists:agents,id'],
             'sender_name' => ['required', 'string', 'max:255'],
             'sender_country' => ['required', 'string', 'max:100'],

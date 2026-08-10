@@ -3,8 +3,19 @@
 @section('title', 'Transaction '.$transaction->reference)
 
 @section('content')
-    <div class="mb-4">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <a href="{{ route('transactions.index') }}" class="text-sm text-slate-500 hover:text-slate-700">&larr; Back to transactions</a>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('transactions.edit', $transaction) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
+            @if ($transaction->settlement_id === null)
+                <form method="POST" action="{{ route('transactions.destroy', $transaction) }}"
+                      onsubmit="return confirm('Delete transaction {{ $transaction->reference }}? This cannot be undone.')">
+                    @csrf
+                    @method('DELETE')
+                    <button class="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">Delete</button>
+                </form>
+            @endif
+        </div>
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">

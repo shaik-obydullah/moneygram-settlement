@@ -48,6 +48,7 @@
                         <th class="px-5 py-3 font-medium">Type</th>
                         <th class="px-5 py-3 font-medium">Status</th>
                         <th class="px-5 py-3 font-medium">Date</th>
+                        <th class="px-5 py-3 font-medium">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -64,9 +65,20 @@
                             <td class="px-5 py-3"><x-status-badge :status="$transaction->type" /></td>
                             <td class="px-5 py-3"><x-status-badge :status="$transaction->status" /></td>
                             <td class="px-5 py-3 text-slate-500">{{ $transaction->transaction_date?->toDateString() }}</td>
+                            <td class="px-5 py-3">
+                                <div class="flex items-center gap-1.5">
+                                    <a href="{{ route('transactions.edit', $transaction) }}" class="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50">Edit</a>
+                                    <form method="POST" action="{{ route('transactions.destroy', $transaction) }}"
+                                          onsubmit="return confirm('Delete transaction {{ $transaction->reference }}? This cannot be undone.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="px-5 py-10 text-center text-slate-400">No transactions found.</td></tr>
+                        <tr><td colspan="10" class="px-5 py-10 text-center text-slate-400">No transactions found.</td></tr>
                     @endforelse
                 </tbody>
             </table>
